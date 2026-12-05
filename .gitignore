@@ -6,6 +6,7 @@
 [L|l]ogs/
 [U|u]ser[S|s]ettings/
 [B|b]in/
+TestResults/
 .idea/
 
 *.sln
