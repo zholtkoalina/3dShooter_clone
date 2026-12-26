@@ -1,0 +1,45 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <LangVersion>latest</LangVersion>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <Nullable>enable</Nullable>
+        <IsPackable>false</IsPackable>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="AltTester-Driver" Version="2.4.0" />
+        <PackageReference Include="AwesomeAssertions" Version="9.6.0" />
+        <PackageReference Include="coverlet.collector" Version="6.0.4" />
+        <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.0" />
+        <PackageReference Include="NUnit" Version="4.3.2" />
+        <PackageReference Include="NUnit.Analyzers" Version="4.7.0" />
+        <PackageReference Include="NUnit3TestAdapter" Version="5.0.0" />
+    </ItemGroup>
+
+    <!-- Compile-time references to game types (copied to output: typeof() loads them at runtime). Require Unity to have compiled the project once. -->
+    <PropertyGroup>
+        <UnityEditorManaged>C:\Program Files\Unity\Hub\Editor\6000.6.7f1\Editor\Data\Managed\UnityEngine</UnityEditorManaged>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <Reference Include="Blocks.Gameplay.Core">
+            <HintPath>..\Library\ScriptAssemblies\Blocks.Gameplay.Core.dll</HintPath>
+            <Private>true</Private>
+        </Reference>
+        <Reference Include="Unity.Netcode.Runtime">
+            <HintPath>..\Library\ScriptAssemblies\Unity.Netcode.Runtime.dll</HintPath>
+            <Private>true</Private>
+        </Reference>
+        <Reference Include="UnityEngine.CoreModule">
+            <HintPath>$(UnityEditorManaged)\UnityEngine.CoreModule.dll</HintPath>
+            <Private>true</Private>
+        </Reference>
+    </ItemGroup>
+
+    <ItemGroup>
+        <Using Include="NUnit.Framework" />
+    </ItemGroup>
+
+</Project>

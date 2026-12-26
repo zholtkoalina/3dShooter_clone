@@ -13,3 +13,6 @@ TestResults/
 *.slnx
 *.csproj
 *.user
+
+# AltTester test project must be in git
+!AltTesterTests/AltTesterTests.csproj
