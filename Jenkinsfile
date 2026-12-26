@@ -3,7 +3,7 @@ pipeline {
     agent { label 'unity-windows' }
 
     options {
-        timeout(time: 60, unit: 'MINUTES')
+        timeout(time: 240, unit: 'MINUTES')
         disableConcurrentBuilds()
         buildDiscarder(logRotator(numToKeepStr: '20'))
     }

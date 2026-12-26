@@ -1,5 +1,5 @@
 pipeline {
-    // Jenkins is launched manually, without a separate agent: agent any
+    // If you did not create a separate "unity-windows" node, use: agent any
     agent { label 'unity-windows' }
 
     options {
@@ -10,26 +10,28 @@ pipeline {
 
     environment {
         UNITY        = 'C:\\Program Files\\Unity\\Hub\\Editor\\6000.6.7f1\\Editor\\Unity.exe'
-        PROJECT_DIR  = 'C:\\work\\3dShooter'
+        // All paths below point to the Jenkins workspace (code cloned from git)
+        PROJECT_DIR  = "${WORKSPACE}"
         GAME_NAME    = '3dShooter.exe'
-        GAME_PATH    = 'C:\\work\\3dShooter\\Builds\\3dShooter.exe'
-        TEST_PROJECT = 'C:\\work\\3dShooter\\AltTesterTests\\AltTesterTests.csproj'
-        REPORT_DIR   = 'C:\\work\\3dShooter\\TestResults'
+        GAME_PATH    = "${WORKSPACE}\\Builds\\3dShooter.exe"
+        TEST_PROJECT = 'AltTesterTests\\AltTesterTests.csproj'
+        REPORT_DIR   = 'TestResults'
         ALT_PORT     = '13000'
     }
 
     stages {
         stage('Checkout') {
             steps {
+                // Clones the repository configured in the job into the workspace
                 checkout scm
             }
         }
 
         stage('Check AltTester Desktop') {
             steps {
-                // Check AltTester is launched
+                // AltTester Lite is started manually, so check that it is running
                 powershell '''
-                    $ok = Test-NetConnection -ComputerName localhost -Port $env:ALT_PORT -InformationLevel Quiet
+                    $ok = Test-NetConnection -ComputerName 127.0.0.1 -Port $env:ALT_PORT -InformationLevel Quiet
                     if (-not $ok) {
                         Write-Error "AltTester Desktop is not running on port $env:ALT_PORT. Open it and start the job again."
                         exit 1
@@ -52,6 +54,7 @@ pipeline {
 
         stage('Start game') {
             steps {
+                // Without this Jenkins kills the game as soon as the step ends
                 withEnv(['JENKINS_NODE_COOKIE=dontKillMe']) {
                     bat '''
                         start "Game" "%GAME_PATH%" -screen-fullscreen 0 -logFile "%WORKSPACE%\\game.log"
@@ -63,7 +66,11 @@ pipeline {
 
         stage('Run tests') {
             steps {
-                bat 'if exist "%REPORT_DIR%" rmdir /s /q "%REPORT_DIR%"'
+                // Remove results of the previous build
+                bat '''
+                    if exist "%REPORT_DIR%" rmdir /s /q "%REPORT_DIR%"
+                    if exist results rmdir /s /q results
+                '''
                 // Failed tests turn the build yellow (UNSTABLE), not red
                 catchError(buildResult: 'UNSTABLE', stageResult: 'FAILURE') {
                     bat 'dotnet test "%TEST_PROJECT%" --logger "junit;LogFilePath=%WORKSPACE%\\results\\junit.xml"'
