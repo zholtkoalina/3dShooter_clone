@@ -58,11 +58,15 @@ namespace AltTesterTests.Shared
                 if (Entries.Count == 0) return null;
 
                 var endUtc = DateTime.UtcNow;
-                var dir = Path.Combine(FindProjectRoot(), "TestResults");
-                Directory.CreateDirectory(dir);
-                var path = Path.Combine(dir, $"AltTester_{_startUtc:yyyy-MM-dd_HH-mm-ss}.html");
-                File.WriteAllText(path, Render(endUtc), new UTF8Encoding(false));
-                return path;
+                var folderName = Path.Combine(FindProjectRoot(), "TestResults");
+                Directory.CreateDirectory(folderName);
+                var pathName = Path.Combine(folderName, $"AltTester_{_startUtc:yyyy-MM-dd_HH-mm-ss}.html");
+                var html = Render(endUtc);
+                File.WriteAllText(pathName, html, new UTF8Encoding(false));
+                
+                // Fixed name so Jenkins can publish the report
+                File.WriteAllText(Path.Combine(folderName, "AltTester_jenkins.html"), html, new UTF8Encoding(false));
+                return pathName;
             }
         }
 

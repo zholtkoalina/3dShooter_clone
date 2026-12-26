@@ -1,0 +1,92 @@
+pipeline {
+    // Jenkins is launched manually, without a separate agent: agent any
+    agent { label 'unity-windows' }
+
+    options {
+        timeout(time: 60, unit: 'MINUTES')
+        disableConcurrentBuilds()
+        buildDiscarder(logRotator(numToKeepStr: '20'))
+    }
+
+    environment {
+        UNITY        = 'C:\\Program Files\\Unity\\Hub\\Editor\\6000.6.7f1\\Editor\\Unity.exe'
+        PROJECT_DIR  = 'C:\\work\\3dShooter'
+        GAME_NAME    = '3dShooter.exe'
+        GAME_PATH    = 'C:\\work\\3dShooter\\Builds\\3dShooter.exe'
+        TEST_PROJECT = 'C:\\work\\3dShooter\\AltTesterTests\\AltTesterTests.csproj'
+        REPORT_DIR   = 'C:\\work\\3dShooter\\TestResults'
+        ALT_PORT     = '13000'
+    }
+
+    stages {
+        stage('Checkout') {
+            steps {
+                checkout scm
+            }
+        }
+
+        stage('Check AltTester Desktop') {
+            steps {
+                // Check AltTester is launched
+                powershell '''
+                    $ok = Test-NetConnection -ComputerName localhost -Port $env:ALT_PORT -InformationLevel Quiet
+                    if (-not $ok) {
+                        Write-Error "AltTester Desktop is not running on port $env:ALT_PORT. Open it and start the job again."
+                        exit 1
+                    }
+                '''
+            }
+        }
+
+        stage('Build instrumented game') {
+            steps {
+                bat '''
+                    "%UNITY%" -batchmode -quit -nographics ^
+                      -projectPath "%PROJECT_DIR%" ^
+                      -executeMethod CIBuild.BuildInstrumentedWindows ^
+                      -outputPath "%GAME_PATH%" ^
+                      -logFile "%WORKSPACE%\\unity_build.log"
+                '''
+            }
+        }
+
+        stage('Start game') {
+            steps {
+                withEnv(['JENKINS_NODE_COOKIE=dontKillMe']) {
+                    bat '''
+                        start "Game" "%GAME_PATH%" -screen-fullscreen 0 -logFile "%WORKSPACE%\\game.log"
+                    '''
+                }
+                powershell 'Start-Sleep -Seconds 15'
+            }
+        }
+
+        stage('Run tests') {
+            steps {
+                bat 'if exist "%REPORT_DIR%" rmdir /s /q "%REPORT_DIR%"'
+                // Failed tests turn the build yellow (UNSTABLE), not red
+                catchError(buildResult: 'UNSTABLE', stageResult: 'FAILURE') {
+                    bat 'dotnet test "%TEST_PROJECT%" --logger "junit;LogFilePath=%WORKSPACE%\\results\\junit.xml"'
+                }
+            }
+        }
+    }
+
+    post {
+        always {
+            bat 'taskkill /F /IM %GAME_NAME% /T 2>nul & exit 0'
+
+            publishHTML(target: [
+                reportDir: "${env.REPORT_DIR}",
+                reportFiles: 'AltTester_jenkins.html',
+                reportName: 'AltTester Report',
+                keepAll: true,
+                alwaysLinkToLastBuild: true,
+                allowMissing: true
+            ])
+
+            junit allowEmptyResults: true, testResults: 'results/*.xml'
+            archiveArtifacts artifacts: '*.log', allowEmptyArchive: true
+        }
+    }
+}
