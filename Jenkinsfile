@@ -13,7 +13,7 @@ pipeline {
         // All paths below point to the Jenkins workspace (code cloned from git)
         PROJECT_DIR  = "${WORKSPACE}"
         GAME_NAME    = '3dShooter.exe'
-        GAME_PATH    = "${WORKSPACE}\\Builds\\Win\\3dShooter.exe"
+        GAME_PATH    = "${WORKSPACE}\\Builds\\Win\\Game.exe"
         TEST_PROJECT = 'AltTesterTests\\AltTesterTests.csproj'
         REPORT_DIR   = 'TestResults'
         ALT_PORT     = '13000'
