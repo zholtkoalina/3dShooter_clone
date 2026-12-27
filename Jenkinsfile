@@ -69,11 +69,10 @@ pipeline {
                 // Remove results of the previous build
                 bat '''
                     if exist "%REPORT_DIR%" rmdir /s /q "%REPORT_DIR%"
-                    if exist results rmdir /s /q results
                 '''
                 // Failed tests turn the build yellow (UNSTABLE), not red
                 catchError(buildResult: 'UNSTABLE', stageResult: 'FAILURE') {
-                    bat 'dotnet test "%TEST_PROJECT%" --logger "junit;LogFilePath=%WORKSPACE%\\results\\junit.xml"'
+                    bat 'dotnet test "%TEST_PROJECT%"'
                 }
             }
         }
@@ -92,7 +91,6 @@ pipeline {
                 allowMissing: true
             ])
 
-            junit allowEmptyResults: true, testResults: 'results/*.xml'
             archiveArtifacts artifacts: '*.log', allowEmptyArchive: true
         }
     }
