@@ -58,7 +58,7 @@ namespace AltTesterTests.Shared
                 if (Entries.Count == 0) return null;
 
                 var endUtc = DateTime.UtcNow;
-                var folderName = Path.Combine(FindProjectRoot(), "TestResults");
+                var folderName = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "TestResults"));
                 Directory.CreateDirectory(folderName);
                 var pathName = Path.Combine(folderName, $"AltTester_{_startUtc:yyyy-MM-dd_HH-mm-ss}.html");
                 var html = Render(endUtc);
